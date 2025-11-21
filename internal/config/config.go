@@ -16,7 +16,7 @@ type Config struct {
 type Database struct {
 	Host     string `yaml:"host" env-default:"db"`
 	Port     int    `yaml:"port" env-default:"5432"`
-	User     string `yaml:"user" env-default:"pr-review-user"`
+	User     string `yaml:"user" env-required:"true"`
 	Password string `yaml:"password" env-required:"true"`
 	DBName   string `yaml:"dbname" env-required:"true"`
 	SSLMode  string `yaml:"sslmode" env-default:"disable"`
