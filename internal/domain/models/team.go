@@ -2,6 +2,7 @@ package models
 
 import "time"
 
+// Team представляет модель команды разработчиков
 type Team struct {
 	ID        int64
 	Name      string `json:"team_name"`

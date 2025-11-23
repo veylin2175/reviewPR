@@ -7,12 +7,14 @@ import (
 	"time"
 )
 
+// Config содержит общие настройки приложения, загруженные из конфигурационного файла
 type Config struct {
 	Env        string     `yaml:"env" env-default:"local"`
 	Database   Database   `yaml:"database"`
 	HTTPServer HTTPServer `yaml:"http_server"`
 }
 
+// Database содержит параметры подключения к базе данных PostgreSQL
 type Database struct {
 	Host     string `yaml:"host" env-default:"db"`
 	Port     int    `yaml:"port" env-default:"5432"`
@@ -22,12 +24,14 @@ type Database struct {
 	SSLMode  string `yaml:"sslmode" env-default:"disable"`
 }
 
+// HTTPServer содержит настройки HTTP-сервера, включая адрес и тайм-ауты
 type HTTPServer struct {
 	Address     string        `yaml:"address" env-default:"localhost:8080"`
 	Timeout     time.Duration `yaml:"timeout" env-default:"4s"`
 	IdleTimeout time.Duration `yaml:"idle_timeout" env-default:"60s"`
 }
 
+// MustLoad загружает конфигурацию из файла по умолчанию или переменной окружения
 func MustLoad() *Config {
 	path := fetchConfigPath()
 
@@ -38,6 +42,7 @@ func MustLoad() *Config {
 	return MustLoadByPath(path)
 }
 
+// MustLoadByPath загружает конфигурацию из указанного файла
 func MustLoadByPath(configPath string) *Config {
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		panic("config file does not exist: " + configPath)

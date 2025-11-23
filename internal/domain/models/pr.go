@@ -2,6 +2,7 @@ package models
 
 import "time"
 
+// PullRequest представляет собой модель запроса на слияние, используемую в системе
 type PullRequest struct {
 	ID                int64
 	ExternalID        string `json:"pull_request_id"`

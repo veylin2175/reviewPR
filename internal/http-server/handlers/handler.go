@@ -3,12 +3,10 @@ package handlers
 import (
 	"context"
 	"log/slog"
-	"net/http"
 	"reviewPR/internal/domain/models"
 )
 
-// ServiceProvider определяет минимальный набор методов Service Layer,
-// которые нужны всем нашим HTTP-обработчикам.
+// ServiceProvider определяет минимальный набор методов Service Layer
 type ServiceProvider interface {
 	HandleCreateTeam(ctx context.Context, name string) (int64, error)
 	HandleAddTeamMember(ctx context.Context, teamName string, externalID string, name string) (*models.User, error)
@@ -37,19 +35,4 @@ func NewHandler(service ServiceProvider, log *slog.Logger) *Handler {
 type APIError struct {
 	Error string `json:"error"`
 	Code  string `json:"code,omitempty"`
-}
-
-// successResponse представляет структуру для успешного ответа
-type successResponse struct {
-	Data interface{} `json:"data"`
-}
-
-// utility.go: Вспомогательные функции (JSON Helpers)
-// В реальном проекте, эти функции должны быть в отдельном пакете (e.g., internal/lib/http)
-func respondJSON(w http.ResponseWriter, status int, payload interface{}) {
-	// ... (функция для записи JSON ответа)
-}
-
-func respondError(w http.ResponseWriter, status int, err error) {
-	// ... (функция для записи JSON ошибки)
 }

@@ -6,14 +6,14 @@ import (
 	"reviewPR/internal/domain/models"
 )
 
-// RepositoryProvider объединяет все репозитории.
+// RepositoryProvider объединяет все репозитории
 type RepositoryProvider interface {
 	User
 	Team
 	PullRequest
 }
 
-// User определяет методы для работы с пользователями.
+// User определяет методы для работы с пользователями
 type User interface {
 	UpsertUser(ctx context.Context, externalID string, name string, teamID int64, isActive bool) (*models.User, error)
 	GetUserByExternalID(ctx context.Context, externalID string) (*models.User, error)
@@ -22,13 +22,13 @@ type User interface {
 	GetActiveTeamMembers(ctx context.Context, teamID int64, excludeInternalIDs []int64) ([]models.User, error)
 }
 
-// Team определяет методы для работы с командами.
+// Team определяет методы для работы с командами
 type Team interface {
 	SaveTeam(ctx context.Context, name string) (int64, error)
 	GetTeamByName(ctx context.Context, name string) (*models.Team, error)
 }
 
-// PullRequest определяет методы для работы с PR.
+// PullRequest определяет методы для работы с PR
 type PullRequest interface {
 	CreatePR(ctx context.Context, pr *models.PullRequest, reviewerInternalIDs []int64) error
 	MarkPRMerged(ctx context.Context, prExternalID string) (*models.PullRequest, error)
@@ -37,12 +37,13 @@ type PullRequest interface {
 	GetPRByExternalID(ctx context.Context, prExternalID string) (*models.PullRequest, error)
 }
 
+// Service содержит все репозитории (хранилища) и предоставляет методы для работы с бизнес-логикой приложения
 type Service struct {
 	repo RepositoryProvider
 	log  *slog.Logger
 }
 
-// New создает новый Service Layer.
+// New создает новый Service Layer
 func New(repo RepositoryProvider, log *slog.Logger) *Service {
 	return &Service{
 		repo: repo,
@@ -50,6 +51,7 @@ func New(repo RepositoryProvider, log *slog.Logger) *Service {
 	}
 }
 
+// APIService определяет интерфейс для всех методов бизнес-логики, используемых HTTP-обработчиками
 type APIService interface {
 	HandleCreateTeam(ctx context.Context, name string) (int64, error)
 	HandleAddTeamMember(ctx context.Context, teamName string, externalID string, name string) (*models.User, error)

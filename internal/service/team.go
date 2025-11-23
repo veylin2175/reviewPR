@@ -8,7 +8,7 @@ import (
 	"reviewPR/internal/storage"
 )
 
-// HandleCreateTeam реализует бизнес-логику создания новой команды.
+// HandleCreateTeam реализует бизнес-логику создания новой команды
 func (s *Service) HandleCreateTeam(ctx context.Context, name string) (int64, error) {
 	const op = "service.HandleCreateTeam"
 
@@ -28,8 +28,7 @@ func (s *Service) HandleCreateTeam(ctx context.Context, name string) (int64, err
 	return teamID, nil
 }
 
-// HandleAddTeamMember обрабатывает запрос на добавление/обновление члена команды.
-// Эта операция является UPSERT в рамках логики приложения.
+// HandleAddTeamMember обрабатывает запрос на добавление/обновление члена команды
 func (s *Service) HandleAddTeamMember(ctx context.Context, teamName string, externalID string, name string) (*models.User, error) {
 	const op = "service.HandleAddTeamMember"
 	const isActive = true
