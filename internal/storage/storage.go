@@ -23,4 +23,6 @@ var (
 	ErrNotAssigned = errors.New("user is not assigned to this PR as reviewer")
 	// ErrNoCandidate возвращается, когда нет доступных активных пользователей, подходящих для выбора в качестве ревьювера или замены
 	ErrNoCandidate = errors.New("no active replacement candidate in team")
+
+	ErrCannotReassign = errors.New("cannot reassign to this PR")
 )

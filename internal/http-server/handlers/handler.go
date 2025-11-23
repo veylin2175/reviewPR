@@ -18,6 +18,8 @@ type ServiceProvider interface {
 	HandleGetReviewingPRs(ctx context.Context, reviewerExternalID string) ([]models.PullRequest, error)
 
 	HandleGetAssignmentStats(ctx context.Context) ([]postgres.ReviewerStats, error)
+
+	HandleDeactivateTeamMembers(ctx context.Context, teamName string, userExternalIDs []string) error
 }
 
 // Handler структура, которая будет содержать зависимости (Service Layer)

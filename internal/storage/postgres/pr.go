@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/lib/pq"
+	"math/rand"
 	"reviewPR/internal/domain/models"
 	"reviewPR/internal/storage"
 	"strings"
@@ -127,7 +128,6 @@ func (s *Storage) MarkPRMerged(ctx context.Context, prExternalID string) (*model
 }
 
 // GetPRByExternalID находит PR по внешнему ID.
-// Полезен для внутренней проверки статуса.
 func (s *Storage) GetPRByExternalID(ctx context.Context, prExternalID string) (*models.PullRequest, error) {
 	const op = "storage.postgres.GetPRByExternalID"
 	query := `
@@ -253,6 +253,94 @@ func (s *Storage) ReplaceReviewer(ctx context.Context, prExternalID string, oldR
 
 	if err = tx.Commit(); err != nil {
 		return fmt.Errorf("%s: failed to commit transaction: %w", op, err)
+	}
+
+	return nil
+}
+
+// ReplaceReviewersInOpenPRs выполняет замену всех деактивируемых ревьюеров
+// на новых активных кандидатов в открытых PR в рамках единой транзакции.
+func (s *Storage) ReplaceReviewersInOpenPRs(ctx context.Context, teamID int64, deactivatedUserIDs []int) error {
+	const op = "storage.ReplaceReviewersInOpenPRs"
+
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("%s: begin tx failed: %w", op, err)
+	}
+	defer tx.Rollback()
+
+	activeCandidatesQuery := `
+        SELECT id FROM users
+        WHERE team_id = $1 AND is_active = TRUE AND id != ANY($2)`
+
+	rows, err := tx.QueryContext(ctx, activeCandidatesQuery, teamID, pq.Array(deactivatedUserIDs))
+	if err != nil {
+		return fmt.Errorf("%s: query active candidates failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	var activeCandidateIDs []int
+	for rows.Next() {
+		var id int
+		if err = rows.Scan(&id); err != nil {
+			return fmt.Errorf("%s: scan active candidate failed: %w", op, err)
+		}
+		activeCandidateIDs = append(activeCandidateIDs, id)
+	}
+	if err = rows.Err(); err != nil {
+		return fmt.Errorf("%s: rows iteration error: %w", op, err)
+	}
+
+	if len(activeCandidateIDs) == 0 {
+		return storage.ErrNoCandidate
+	}
+
+	openPRsToUpdateQuery := `
+        SELECT pr_r.pr_id, pr_r.reviewer_id
+        FROM pr_reviewers pr_r
+        JOIN pull_requests pr ON pr_r.pr_id = pr.id
+        WHERE pr.status = 'OPEN' AND pr_r.reviewer_id = ANY($1)`
+
+	rows, err = tx.QueryContext(ctx, openPRsToUpdateQuery, pq.Array(deactivatedUserIDs))
+	if err != nil {
+		return fmt.Errorf("%s: query open PRs failed: %w", op, err)
+	}
+	defer rows.Close()
+	type prAssignment struct {
+		PRID          int
+		OldReviewerID int
+	}
+
+	var assignmentsToReplace []prAssignment
+
+	for rows.Next() {
+		var a prAssignment
+		if err = rows.Scan(&a.PRID, &a.OldReviewerID); err != nil {
+			return fmt.Errorf("%s: scan assignment failed: %w", op, err)
+		}
+		assignmentsToReplace = append(assignmentsToReplace, a)
+	}
+	if err = rows.Err(); err != nil {
+		return fmt.Errorf("%s: assignments iteration error: %w", op, err)
+	}
+
+	replaceQuery := `
+        UPDATE pr_reviewers SET reviewer_id = $1
+        WHERE pr_id = $2 AND reviewer_id = $3`
+
+	for _, assignment := range assignmentsToReplace {
+
+		newReviewerID := activeCandidateIDs[rand.Intn(len(activeCandidateIDs))]
+
+		_, err = tx.ExecContext(ctx, replaceQuery, newReviewerID, assignment.PRID, assignment.OldReviewerID)
+		if err != nil {
+			tx.Rollback()
+			return fmt.Errorf("%s: failed to replace reviewer for PR %d: %w", op, assignment.PRID, err)
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("%s: commit failed: %w", op, err)
 	}
 
 	return nil

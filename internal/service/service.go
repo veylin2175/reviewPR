@@ -22,6 +22,8 @@ type User interface {
 	GetUserByInternalID(ctx context.Context, internalID int64) (*models.User, error)
 	UpdateUserStatus(ctx context.Context, externalID string, isActive bool) error
 	GetActiveTeamMembers(ctx context.Context, teamID int64, excludeInternalIDs []int64) ([]models.User, error)
+	GetUserIDsByExternalIDs(ctx context.Context, teamID int64, externalIDs []string) ([]int, error)
+	DeactivateUsersInTeam(ctx context.Context, teamID int64, userIDs []int) error
 }
 
 // Team определяет методы для работы с командами

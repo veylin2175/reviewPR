@@ -57,6 +57,8 @@ func main() {
 		r.Get("/user/getReview", h.GetReviewingPRs)
 
 		r.Get("/stats/assignments", h.GetAssignmentStats)
+
+		r.Post("/team/deactivate", h.DeactivateTeamMembers)
 	})
 
 	log.Info("starting server", slog.String("address", cfg.HTTPServer.Address))

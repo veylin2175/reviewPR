@@ -11,7 +11,6 @@ import (
 )
 
 // UpsertUser создает или обновляет пользователя.
-// Находит по external_user_id; если нашел, обновляет name, team_id и is_active.
 func (s *Storage) UpsertUser(ctx context.Context, externalID string, name string, teamID int64, isActive bool) (*models.User, error) {
 	const op = "storage.postgres.UpsertUser"
 
@@ -66,7 +65,7 @@ func (s *Storage) GetUserByExternalID(ctx context.Context, externalID string) (*
 	)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, storage.ErrUserNotFound
 		}
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -102,7 +101,6 @@ func (s *Storage) UpdateUserStatus(ctx context.Context, externalID string, isAct
 
 // GetActiveTeamMembers возвращает всех активных пользователей из команды,
 // исключая тех, чьи внутренние ID находятся в excludeInternalIDs.
-// ЭТО КЛЮЧЕВОЙ МЕТОД ДЛЯ ВЫБОРА РЕВЬЮВЕРОВ.
 func (s *Storage) GetActiveTeamMembers(ctx context.Context, teamID int64, excludeInternalIDs []int64) ([]models.User, error) {
 	const op = "storage.postgres.GetActiveTeamMembers"
 
@@ -171,4 +169,49 @@ func (s *Storage) GetUserByInternalID(ctx context.Context, internalID int64) (*m
 	}
 
 	return user, nil
+}
+
+// DeactivateUsersInTeam обновляет статус is_active на FALSE для списка пользователей в команде.
+func (s *Storage) DeactivateUsersInTeam(ctx context.Context, teamID int64, userIDs []int) error {
+	const op = "storage.DeactivateUsersInTeam"
+
+	query := `
+        UPDATE users 
+        SET is_active = FALSE 
+        WHERE team_id = $1 AND id = ANY($2)`
+
+	_, err := s.DB.ExecContext(ctx, query, teamID, pq.Array(userIDs))
+	if err != nil {
+		return fmt.Errorf("%s: update failed: %w", op, err)
+	}
+	return nil
+}
+
+// GetUserIDsByExternalIDs находит внутренние ID (PK) для списка внешних ID.
+func (s *Storage) GetUserIDsByExternalIDs(ctx context.Context, teamID int64, externalIDs []string) ([]int, error) {
+	const op = "storage.GetUserIDsByExternalIDs"
+
+	query := `
+        SELECT id FROM users 
+        WHERE team_id = $1 AND external_user_id = ANY($2)`
+
+	rows, err := s.DB.QueryContext(ctx, query, teamID, pq.Array(externalIDs))
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+
+	var userIDs []int
+	for rows.Next() {
+		var id int
+		if err = rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("%s: scan failed: %w", op, err)
+		}
+		userIDs = append(userIDs, id)
+	}
+
+	if len(userIDs) != len(externalIDs) {
+		return nil, storage.ErrUserNotFound
+	}
+
+	return userIDs, nil
 }
