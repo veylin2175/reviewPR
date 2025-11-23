@@ -4,6 +4,9 @@ import (
 	"log/slog"
 	"os"
 	"reviewPR/internal/config"
+	"reviewPR/internal/lib/logger/sl"
+	"reviewPR/internal/service"
+	"reviewPR/internal/storage/postgres"
 )
 
 const (
@@ -19,6 +22,14 @@ func main() {
 
 	log.Info("Starting PR reviewer", slog.String("env", cfg.Env))
 	log.Debug("Debug messages are enabled")
+
+	storage, err := postgres.InitDB(&cfg.Database)
+	if err != nil {
+		log.Error("failed to init storage", sl.Err(err))
+		os.Exit(1)
+	}
+
+	service := service.New(storage)
 }
 
 func setupLogger(env string) *slog.Logger {
