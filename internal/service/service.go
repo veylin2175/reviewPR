@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"reviewPR/internal/domain/models"
+	"reviewPR/internal/storage/postgres"
 )
 
 // RepositoryProvider объединяет все репозитории
@@ -11,6 +12,7 @@ type RepositoryProvider interface {
 	User
 	Team
 	PullRequest
+	postgres.StatsStorage
 }
 
 // User определяет методы для работы с пользователями

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"reviewPR/internal/domain/models"
+	"reviewPR/internal/storage/postgres"
 )
 
 // ServiceProvider определяет минимальный набор методов Service Layer
@@ -15,6 +16,8 @@ type ServiceProvider interface {
 	HandleMarkPRMerged(ctx context.Context, prExternalID string) (*models.PullRequest, error)
 	HandleReplaceReviewer(ctx context.Context, prExternalID string, oldReviewerExternalID string) (*models.PullRequest, error)
 	HandleGetReviewingPRs(ctx context.Context, reviewerExternalID string) ([]models.PullRequest, error)
+
+	HandleGetAssignmentStats(ctx context.Context) ([]postgres.ReviewerStats, error)
 }
 
 // Handler структура, которая будет содержать зависимости (Service Layer)

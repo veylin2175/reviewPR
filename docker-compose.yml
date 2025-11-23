@@ -38,10 +38,15 @@ services:
 
   migrate:
     image: migrate/migrate
+    env_file: ./.env
     depends_on:
       db:
         condition: service_healthy
-    command: [ "-path", "/migrations", "-database", "postgres://pr-review-user:0000@db:5432/pr_review_db?sslmode=disable", "up" ]
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: pr_review_db
+    command: [ "-path", "/migrations", "-database", "postgres://${DB_USER}:${DB_PASSWORD}@db:5432/pr_review_db?sslmode=disable", "up" ]
     volumes:
       - ./migrations:/migrations
 

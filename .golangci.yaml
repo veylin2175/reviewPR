@@ -1,0 +1,40 @@
+run:
+  timeout: 5m
+  go: "1.23.6"
+
+linters-settings:
+  gofmt:
+    simplify: true
+  golint:
+    min-confidence: 0.8
+
+linters:
+  enable:
+    - govet
+    - staticcheck
+    - stylecheck
+    - revive
+    - unparam
+    - unused
+    - errcheck
+    - nilerr
+    - bodyclose
+    - nakedret
+  disable:
+    - funlen
+    - dupl
+
+issues:
+  exclude-dirs:
+    - vendor
+    - test
+    - internal/lib/logger/sl
+
+  exclude-rules:
+    - path: _migrations\.go
+      text: "exported (type|func|const|var) .* should have comment"
+      linters:
+        - revive
+
+  new-from-rev: HEAD~1
+  new-issues-only: false

@@ -172,6 +172,29 @@ func (h *Handler) GetReviewingPRs(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, prs)
 }
 
+// internal/handlers/pr.go (добавить в конец файла)
+
+// GetAssignmentStats handles GET /api/v1/stats/assignments
+func (h *Handler) GetAssignmentStats(w http.ResponseWriter, r *http.Request) {
+	const op = "handlers.pr.GetAssignmentStats"
+
+	log := h.log.With(
+		slog.String("op", op),
+		slog.String("request_id", chi.RouteContext(r.Context()).RoutePattern()),
+	)
+
+	stats, err := h.service.HandleGetAssignmentStats(r.Context())
+
+	if err != nil {
+		log.Error("failed to get assignment stats from service", sl.Err(err))
+		api.RespondError(w, http.StatusInternalServerError, api.NewInternalError("could not retrieve statistics"))
+		return
+	}
+
+	log.Info("assignment stats retrieved successfully")
+	api.RespondJSON(w, http.StatusOK, stats)
+}
+
 // mapServiceError - Ключевая функция для преобразования внутренних ошибок в HTTP-статусы
 func mapServiceError(err error) (int, *api.ErrorAPI) {
 	if errors.Is(err, storage.ErrTeamNotFound) || errors.Is(err, storage.ErrUserNotFound) || errors.Is(err, storage.ErrPRNotFound) {

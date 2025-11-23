@@ -48,15 +48,15 @@ func main() {
 	router.Use(middleware.URLFormat)
 
 	router.Route("/api/v1", func(r chi.Router) {
-
 		r.Post("/teams", h.CreateTeam)
 		r.Post("/team/add", h.AddTeamMember)
 
-		// PR Routes
 		r.Post("/pr/create", h.CreatePR)
 		r.Post("/pr/merge", h.MergePR)
 		r.Post("/pr/replace", h.ReplaceReviewer)
 		r.Get("/user/getReview", h.GetReviewingPRs)
+
+		r.Get("/stats/assignments", h.GetAssignmentStats)
 	})
 
 	log.Info("starting server", slog.String("address", cfg.HTTPServer.Address))
