@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"log"
 	"math/rand"
 	"reviewPR/internal/domain/models"
 	"reviewPR/internal/storage"
@@ -18,11 +17,13 @@ func (s *Service) HandleCreatePR(ctx context.Context, authorExternalID string, p
 
 	team, err := s.repo.GetTeamByName(ctx, teamName)
 	if err != nil {
+		s.log.Error(op, "GetTeamByName", err)
 		return nil, err
 	}
 
 	author, err := s.repo.GetUserByExternalID(ctx, authorExternalID)
 	if err != nil {
+		s.log.Error(op, "GetUserByExternalID", err)
 		return nil, err
 	}
 
@@ -33,11 +34,13 @@ func (s *Service) HandleCreatePR(ctx context.Context, authorExternalID string, p
 	excludeIDs := []int64{author.ID}
 	candidates, err := s.repo.GetActiveTeamMembers(ctx, team.ID, excludeIDs)
 	if err != nil {
+		s.log.Error(op, "GetActiveTeamMembers", err)
 		return nil, fmt.Errorf("%s: get active team members failed: %w", op, err)
 	}
 
 	reviewers, err := selectRandomReviewers(candidates, requiredReviewers)
 	if err != nil {
+		s.log.Error(op, "selectRandomReviewers", err)
 		return nil, storage.ErrNoCandidate
 	}
 
@@ -79,7 +82,7 @@ func (s *Service) HandleReplaceReviewer(ctx context.Context, prExternalID string
 
 	pr, err := s.repo.GetPRByExternalID(ctx, prExternalID)
 	if err != nil {
-		log.Printf("ERROR: GetPRByExternalID failed: %v", err)
+		s.log.Error(op, "GetPRByExternalID", err)
 		return nil, err
 	}
 	if pr.Status == models.StatusMerged {
@@ -88,13 +91,13 @@ func (s *Service) HandleReplaceReviewer(ctx context.Context, prExternalID string
 
 	oldReviewer, err := s.repo.GetUserByExternalID(ctx, oldReviewerExternalID)
 	if err != nil {
-		log.Printf("ERROR: GetUserByExternalID failed: %v", err)
+		s.log.Error(op, "GetUserByExternalID", err)
 		return nil, storage.ErrUserNotFound
 	}
 
 	author, err := s.repo.GetUserByInternalID(ctx, pr.AuthorID)
 	if err != nil {
-		log.Printf("ERROR: GetUserByInternalID failed: %v", err)
+		s.log.Error(op, "GetUserByInternalID", err)
 		return nil, fmt.Errorf("%s: data integrity error: author not found by internal ID %d: %w", op, pr.AuthorID, err)
 	}
 
@@ -102,21 +105,21 @@ func (s *Service) HandleReplaceReviewer(ctx context.Context, prExternalID string
 
 	candidates, err := s.repo.GetActiveTeamMembers(ctx, author.TeamID, excludeIDs)
 	if err != nil {
-		log.Printf("ERROR: GetActiveTeamMembers failed: %v", err)
+		s.log.Error(op, "GetActiveTeamMembers", err)
 		return nil, fmt.Errorf("%s: get replacement candidates failed: %w", op, err)
 	}
 
 	const requiredReplacement = 1
 	replacement, err := selectRandomReviewers(candidates, requiredReplacement)
 	if err != nil {
-		log.Printf("ERROR: selectRandomReviewers failed: %v", err)
+		s.log.Error(op, "selectRandomReviewers", err)
 		return nil, storage.ErrNoCandidate
 	}
 	newReviewer := replacement[0]
 
 	err = s.repo.ReplaceReviewer(ctx, prExternalID, oldReviewer.ID, newReviewer.ID)
 	if err != nil {
-		log.Printf("ERROR: ReplaceReviewer failed: %v", err)
+		s.log.Error(op, "ReplaceReviewer", err)
 		return nil, fmt.Errorf("%s: replace reviewer failed: %w", op, err)
 	}
 

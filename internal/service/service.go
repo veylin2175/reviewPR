@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"reviewPR/internal/domain/models"
 )
 
@@ -38,12 +39,14 @@ type PullRequest interface {
 
 type Service struct {
 	repo RepositoryProvider
+	log  *slog.Logger
 }
 
 // New создает новый Service Layer.
-func New(repo RepositoryProvider) *Service {
+func New(repo RepositoryProvider, log *slog.Logger) *Service {
 	return &Service{
 		repo: repo,
+		log:  log,
 	}
 }
 

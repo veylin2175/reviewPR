@@ -37,9 +37,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	services := service.New(storage)
+	services := service.New(storage, log)
 
-	h := handlers.NewHandler(services)
+	h := handlers.NewHandler(services, log)
 	router := chi.NewRouter()
 
 	router.Use(middleware.RequestID)

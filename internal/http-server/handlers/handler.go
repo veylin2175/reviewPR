@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"reviewPR/internal/domain/models"
 )
@@ -21,12 +22,14 @@ type ServiceProvider interface {
 // Handler структура, которая будет содержать зависимости (Service Layer)
 type Handler struct {
 	service ServiceProvider
+	log     *slog.Logger
 }
 
 // NewHandler создает новый экземпляр HTTP Handler
-func NewHandler(service ServiceProvider) *Handler {
+func NewHandler(service ServiceProvider, log *slog.Logger) *Handler {
 	return &Handler{
 		service: service,
+		log:     log,
 	}
 }
 
