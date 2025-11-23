@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/lib/pq"
 	"reviewPR/internal/domain/models"
 	"reviewPR/internal/storage"
 )
@@ -112,7 +113,7 @@ func (s *Storage) GetActiveTeamMembers(ctx context.Context, teamID int64, exclud
 		  AND id != ANY($2)
 	`
 
-	rows, err := s.DB.QueryContext(ctx, query, teamID, excludeInternalIDs)
+	rows, err := s.DB.QueryContext(ctx, query, teamID, pq.Array(excludeInternalIDs))
 	if err != nil {
 		return nil, fmt.Errorf("%s: query failed: %w", op, err)
 	}

@@ -3,8 +3,8 @@ env: "local"
 database:
   host: "db"
   port: 5432
-  user: "${DB_USER}"
-  password: "${DB_PASSWORD}"
+  user: "pr-review-user"
+  password: "0000"
   dbname: "pr_review_db"
   sslmode: "disable"
 

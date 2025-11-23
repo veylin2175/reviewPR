@@ -47,7 +47,7 @@ func New(repo RepositoryProvider) *Service {
 	}
 }
 
-type ServiceAPI interface {
+type APIService interface {
 	HandleCreateTeam(ctx context.Context, name string) (int64, error)
 	HandleAddTeamMember(ctx context.Context, teamName string, externalID string, name string) (*models.User, error)
 
